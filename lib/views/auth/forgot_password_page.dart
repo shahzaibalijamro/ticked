@@ -17,7 +17,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final AuthController controller = Get.find<AuthController>();
-  final emailController = TextEditingController(text: "shahzaib@gmail.com");
+  final emailController = TextEditingController();
   final emailFocusNode = FocusNode();
 
   @override
@@ -43,7 +43,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsetsGeometry.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,30 +154,46 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(
                 height: 17.01,
               ),
-              InkWell(
-                onTap: () => {},
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: AppColors.primaryPurple,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  width: double.infinity,
-                  child: Center(
-                    child: Text(
-                      'Send reset link',
-                      style: GoogleFonts.figtree(
-                        color: AppColors.whiteCards,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 18,
-                      ),
+              Obx(() {
+                final bool isLoading = controller.isLoading.value;
+                return InkWell(
+                  onTap: isLoading
+                      ? null
+                      : () => controller.sendPasswordReset(
+                          email: emailController.text,
+                        ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: AppColors.primaryPurple,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    width: double.infinity,
+                    child: Center(
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.whiteCards,
+                              ),
+                            )
+                          : Text(
+                              'Send reset link',
+                              style: GoogleFonts.figtree(
+                                color: AppColors.whiteCards,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 18,
+                              ),
+                            ),
                     ),
                   ),
-                ),
-              ),
+                );
+              }),
               const SizedBox(
                 height: 20.51,
               ),

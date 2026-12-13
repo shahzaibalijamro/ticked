@@ -1,22 +1,25 @@
-import 'dart:convert';
-
 class User {
-  String name;
-  String email;
-  String password;
+  const User({required this.uid, required this.name, required this.email});
 
-  User({required this.name, required this.email, required this.password});
+  factory User.fromJson(Map<String, dynamic> json) => User(
+    uid: json['uid'] as String? ?? '',
+    name: json['name'] as String? ?? '',
+    email: json['email'] as String? ?? '',
+  );
 
-  String toJSON() {
-    return jsonEncode({"name": name, "email": email, "password": password});
-  }
+  final String uid;
+  final String name;
+  final String email;
 
-  static User fromJSON(String userInString) {
-    final Map<String, dynamic> userInMap = jsonDecode(userInString);
-    return User(
-      name: userInMap["name"],
-      email: userInMap["email"],
-      password: userInMap["password"],
-    );
-  }
+  User copyWith({String? name, String? email}) => User(
+    uid: uid,
+    name: name ?? this.name,
+    email: email ?? this.email,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'uid': uid,
+    'name': name,
+    'email': email,
+  };
 }

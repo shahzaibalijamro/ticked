@@ -1,31 +1,43 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'package:ticked/constants/colors.dart';
+import 'package:ticked/constants/defaults.dart';
 import 'package:ticked/constants/pref_keys.dart';
+import 'package:ticked/constants/routes.dart';
 import 'package:ticked/controllers/auth_controller.dart';
 import 'package:ticked/controllers/utils_controller.dart';
-import 'package:ticked/models/user_model.dart';
+import 'package:ticked/services/user_repository.dart';
 import 'package:ticked/utils/date_time_utils.dart';
+import 'package:ticked/widgets/confirmation_dialog.dart';
 import 'package:ticked/widgets/edit_profile_field_sheet.dart';
 
 class ProfileController extends GetxController {
   static const TimeOfDay initialDefaultReminderTime = TimeOfDay(
-    hour: 9,
-    minute: 0,
+    hour: AppDefaults.reminderHour,
+    minute: AppDefaults.reminderMinute,
   );
 
   final AuthController authController = Get.find<AuthController>();
   final AppUtils utils = Get.find<AppUtils>();
+  final UserRepository userRepository = Get.find<UserRepository>();
 
   final RxBool isRemindersEnabled = true.obs;
   final Rx<TimeOfDay> defaultReminderTime = initialDefaultReminderTime.obs;
 
-  Worker? _userWorker;
+  StreamSubscription<Map<String, dynamic>?>? _settingsSubscription;
 
-  String get userName => authController.user.value?.name ?? 'Guest';
+  bool get isGuest => authController.isGuest.value;
 
-  String get userEmail => authController.user.value?.email ?? 'Not signed in';
+  String get userName =>
+      isGuest ? 'Guest' : (authController.user.value?.name ?? 'Guest');
+
+  String get userEmail => isGuest
+      ? 'Not signed in'
+      : (authController.user.value?.email ?? 'Not signed in');
 
   String get formattedReminderTime {
     final TimeOfDay time = defaultReminderTime.value;
@@ -37,80 +49,126 @@ class ProfileController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadPreferences();
-    _userWorker = ever<User?>(
-      authController.user,
-      (_) => loadPreferences(),
-    );
+    if (isGuest) {
+      _loadGuestPreferences();
+    } else {
+      _watchCloudPreferences();
+    }
   }
 
-  void loadPreferences() {
-    final String? email = authController.user.value?.email;
-    if (email == null || email.isEmpty) {
-      isRemindersEnabled.value = true;
-      defaultReminderTime.value = initialDefaultReminderTime;
+  void _loadGuestPreferences() {
+    isRemindersEnabled.value =
+        utils.getBoolFromPrefs(key: AppPrefKeys.guestRemindersEnabled) ?? true;
+    final int hour =
+        utils.getIntFromPrefs(key: AppPrefKeys.guestDefaultReminderHour) ??
+        AppDefaults.reminderHour;
+    final int minute =
+        utils.getIntFromPrefs(key: AppPrefKeys.guestDefaultReminderMinute) ??
+        AppDefaults.reminderMinute;
+    defaultReminderTime.value = TimeOfDay(hour: hour, minute: minute);
+  }
+
+  void _watchCloudPreferences() {
+    final String? uid = authController.user.value?.uid;
+    if (uid == null) {
       return;
     }
 
-    final bool? savedRemindersEnabled = utils.getBoolFromPrefs(
-      key: AppPrefKeys.userRemindersEnabled(email),
+    _settingsSubscription = userRepository.watchSettings(uid).listen(
+      (Map<String, dynamic>? data) {
+        if (data == null) {
+          return;
+        }
+        isRemindersEnabled.value =
+            data['remindersEnabled'] as bool? ?? true;
+        final int hour =
+            data['defaultReminderHour'] as int? ?? AppDefaults.reminderHour;
+        final int minute =
+            data['defaultReminderMinute'] as int? ?? AppDefaults.reminderMinute;
+        defaultReminderTime.value = TimeOfDay(hour: hour, minute: minute);
+      },
+      onError: (Object error) {
+        isRemindersEnabled.value = true;
+        defaultReminderTime.value = initialDefaultReminderTime;
+      },
     );
-    final int? savedHour = utils.getIntFromPrefs(
-      key: AppPrefKeys.userDefaultReminderHour(email),
-    );
-    final int? savedMinute = utils.getIntFromPrefs(
-      key: AppPrefKeys.userDefaultReminderMinute(email),
-    );
-
-    isRemindersEnabled.value = savedRemindersEnabled ?? true;
-    if (savedHour != null && savedMinute != null) {
-      defaultReminderTime.value = TimeOfDay(
-        hour: savedHour,
-        minute: savedMinute,
-      );
-    } else {
-      defaultReminderTime.value = initialDefaultReminderTime;
-    }
   }
 
   void toggleReminders({required bool isEnabled}) async {
     isRemindersEnabled.value = isEnabled;
-    final String? email = authController.user.value?.email;
-    if (email == null || email.isEmpty) return;
+    if (isGuest) {
+      await utils.storeBoolInPrefs(
+        key: AppPrefKeys.guestRemindersEnabled,
+        value: isEnabled,
+      );
+      return;
+    }
 
-    await utils.storeBoolInPrefs(
-      key: AppPrefKeys.userRemindersEnabled(email),
-      value: isEnabled,
-    );
+    final String? uid = authController.user.value?.uid;
+    if (uid == null) {
+      return;
+    }
+    try {
+      await userRepository.updateSettings(
+        uid: uid,
+        remindersEnabled: isEnabled,
+      );
+    } catch (_) {
+      _showSnackbar(message: 'Could not save your preference.', isError: true);
+    }
   }
 
   void pickDefaultReminderTime({required BuildContext context}) async {
-    if (!isRemindersEnabled.value) return;
+    if (!isRemindersEnabled.value) {
+      return;
+    }
 
     final TimeOfDay? pickedTime = await showTimePicker(
       context: context,
       initialTime: defaultReminderTime.value,
     );
-
-    if (pickedTime == null) return;
+    if (pickedTime == null) {
+      return;
+    }
 
     defaultReminderTime.value = pickedTime;
-    final String? email = authController.user.value?.email;
-    if (email == null || email.isEmpty) return;
+    if (isGuest) {
+      await utils.storeIntInPrefs(
+        key: AppPrefKeys.guestDefaultReminderHour,
+        value: pickedTime.hour,
+      );
+      await utils.storeIntInPrefs(
+        key: AppPrefKeys.guestDefaultReminderMinute,
+        value: pickedTime.minute,
+      );
+      _showSnackbar(message: 'Default reminder time updated');
+      return;
+    }
 
-    await utils.storeIntInPrefs(
-      key: AppPrefKeys.userDefaultReminderHour(email),
-      value: pickedTime.hour,
-    );
-    await utils.storeIntInPrefs(
-      key: AppPrefKeys.userDefaultReminderMinute(email),
-      value: pickedTime.minute,
-    );
-
-    _showSnackbar(message: 'Default reminder time updated');
+    final String? uid = authController.user.value?.uid;
+    if (uid == null) {
+      return;
+    }
+    try {
+      await userRepository.updateSettings(
+        uid: uid,
+        defaultReminderHour: pickedTime.hour,
+        defaultReminderMinute: pickedTime.minute,
+      );
+      _showSnackbar(message: 'Default reminder time updated');
+    } catch (_) {
+      _showSnackbar(message: 'Could not save your reminder time.', isError: true);
+    }
   }
 
   void openEditNameSheet() {
+    if (isGuest) {
+      _showSnackbar(
+        message: 'Create an account to edit your profile.',
+        isError: true,
+      );
+      return;
+    }
     Get.bottomSheet(
       EditProfileFieldSheet(
         title: 'Edit name',
@@ -126,6 +184,13 @@ class ProfileController extends GetxController {
   }
 
   void openEditEmailSheet() {
+    if (isGuest) {
+      _showSnackbar(
+        message: 'Create an account to edit your profile.',
+        isError: true,
+      );
+      return;
+    }
     Get.bottomSheet(
       EditProfileFieldSheet(
         title: 'Edit email',
@@ -147,10 +212,7 @@ class ProfileController extends GetxController {
       return false;
     }
 
-    final String? error = await authController.updateProfile(
-      name: trimmedName,
-      email: userEmail,
-    );
+    final String? error = await authController.updateName(name: trimmedName);
     if (error != null) {
       _showSnackbar(message: error, isError: true);
       return false;
@@ -175,8 +237,7 @@ class ProfileController extends GetxController {
       return false;
     }
 
-    final String? error = await authController.updateProfile(
-      name: userName,
+    final String? error = await authController.requestEmailChange(
       email: trimmedEmail,
     );
     if (error != null) {
@@ -185,117 +246,44 @@ class ProfileController extends GetxController {
     }
 
     Get.back();
-    _showSnackbar(message: 'Email updated');
+    _showSnackbar(
+      message: 'Verification link sent. Confirm it to finish changing your email.',
+    );
     return true;
   }
 
-  void confirmLogOut() {
-    Get.dialog(
-      Dialog(
-        backgroundColor: AppColors.whiteCards,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: const BoxDecoration(
-                  color: AppColors.errorBg,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.logout_rounded,
-                  color: AppColors.logoutRed,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Log out?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkNavyText,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Are you sure you want to log out of your account?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.mutedText,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: Get.back,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        decoration: BoxDecoration(
-                          color: AppColors.paleLavender,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Cancel',
-                            style: GoogleFonts.figtree(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPurple,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        Get.back();
-                        authController.logOut();
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        decoration: BoxDecoration(
-                          color: AppColors.logoutRed,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Log out',
-                            style: GoogleFonts.figtree(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.whiteCards,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+  void goToSignUp() {
+    Get.toNamed(AppRoutes.register);
+  }
+
+  void confirmLogOut() async {
+    final bool isGuestMode = isGuest;
+    final bool? shouldLogOut = await Get.dialog<bool>(
+      ConfirmationDialog(
+        icon: Icons.logout_rounded,
+        iconColor: AppColors.logoutRed,
+        iconBackground: AppColors.errorBg,
+        title: isGuestMode ? 'Exit guest mode?' : 'Log out?',
+        message: isGuestMode
+            ? 'Your local tasks will stay on this device.'
+            : 'Are you sure you want to log out of your account?',
+        cancelLabel: 'Cancel',
+        confirmLabel: isGuestMode ? 'Exit' : 'Log out',
+        confirmColor: AppColors.logoutRed,
+        confirmTextColor: AppColors.whiteCards,
       ),
       barrierDismissible: true,
     );
+
+    if (shouldLogOut != true) {
+      return;
+    }
+
+    if (isGuestMode) {
+      authController.exitGuestMode();
+    } else {
+      authController.logOut();
+    }
   }
 
   void _showSnackbar({required String message, bool isError = false}) {
@@ -319,7 +307,7 @@ class ProfileController extends GetxController {
 
   @override
   void onClose() {
-    _userWorker?.dispose();
+    _settingsSubscription?.cancel();
     super.onClose();
   }
 }

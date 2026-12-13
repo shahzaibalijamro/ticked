@@ -152,6 +152,9 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       child: Obx(() {
+        if (controller.isGuest) {
+          return _buildGuestAccountContent();
+        }
         final String name = controller.userName;
         final String email = controller.userEmail;
         return Column(
@@ -182,6 +185,68 @@ class ProfileScreen extends StatelessWidget {
           ],
         );
       }),
+    );
+  }
+
+  Widget _buildGuestAccountContent() {
+    return Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 22,
+                color: AppColors.mutedText,
+              ),
+              const SizedBox(width: 14),
+              Text(
+                'You are browsing as a guest',
+                style: GoogleFonts.figtree(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.darkNavyText,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Create an account to sync your tasks across all your devices.',
+            style: GoogleFonts.figtree(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.mutedText,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 14),
+          InkWell(
+            onTap: controller.goToSignUp,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              decoration: BoxDecoration(
+                color: AppColors.primaryPurple,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+                child: Text(
+                  'Create an account',
+                  style: GoogleFonts.figtree(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.whiteCards,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -306,41 +371,44 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildLogOutButton() {
-    return InkWell(
-      onTap: controller.confirmLogOut,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        decoration: BoxDecoration(
-          color: AppColors.logoutBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AppColors.logoutBorder,
-            width: 1.2,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 8,
-          children: [
-            const Icon(
-              Icons.logout_rounded,
-              size: 20,
-              color: AppColors.logoutRed,
+    return Obx(() {
+      final bool isGuest = controller.isGuest;
+      return InkWell(
+        onTap: controller.confirmLogOut,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          decoration: BoxDecoration(
+            color: AppColors.logoutBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.logoutBorder,
+              width: 1.2,
             ),
-            Text(
-              'Log out',
-              style: GoogleFonts.figtree(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              const Icon(
+                Icons.logout_rounded,
+                size: 20,
                 color: AppColors.logoutRed,
               ),
-            ),
-          ],
+              Text(
+                isGuest ? 'Exit guest mode' : 'Log out',
+                style: GoogleFonts.figtree(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.logoutRed,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   @override

@@ -5,6 +5,7 @@ import 'package:ticked/constants/colors.dart';
 import 'package:ticked/constants/vectors.dart';
 import 'package:ticked/controllers/auth_controller.dart';
 import 'package:ticked/widgets/checkbox_tile.dart';
+import 'package:ticked/widgets/google_sign_in_button.dart';
 
 import 'package:ticked/widgets/text_field.dart';
 
@@ -17,10 +18,18 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final AuthController controller = Get.find<AuthController>();
-  final emailController = TextEditingController(text: "shahzaib@gmail.com");
+  final emailController = TextEditingController();
   final emailFocusNode = FocusNode();
-  final passwordController = TextEditingController(text: "12345");
+  final passwordController = TextEditingController();
   final passwordFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.offerLegacyImport();
+    });
+  }
 
   @override
   void dispose() {
@@ -37,7 +46,8 @@ class _LoginScreenState extends State<LoginScreen> {
       resizeToAvoidBottomInset: false,
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+          physics: ClampingScrollPhysics(),
           padding: const EdgeInsetsGeometry.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,33 +209,47 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(
                 height: 17.01,
               ),
-              InkWell(
-                onTap: () => controller.login(
-                  email: emailController.text,
-                  password: passwordController.text,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: AppColors.primaryPurple,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  width: double.infinity,
-                  child: Center(
-                    child: Text(
-                      'Log in',
-                      style: GoogleFonts.figtree(
-                        color: AppColors.whiteCards,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 18,
-                      ),
+              Obx(() {
+                final bool isLoading = controller.isLoading.value;
+                return InkWell(
+                  onTap: isLoading
+                      ? null
+                      : () => controller.login(
+                          email: emailController.text,
+                          password: passwordController.text,
+                        ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: AppColors.primaryPurple,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    width: double.infinity,
+                    child: Center(
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.whiteCards,
+                              ),
+                            )
+                          : Text(
+                              'Log in',
+                              style: GoogleFonts.figtree(
+                                color: AppColors.whiteCards,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 18,
+                              ),
+                            ),
                     ),
                   ),
-                ),
-              ),
+                );
+              }),
               const SizedBox(
                 height: 17.01,
               ),
@@ -259,39 +283,52 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(
                 height: 13.5,
               ),
-              InkWell(
-                onTap: () {},
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: AppColors.whiteCards,
-                    border: BoxBorder.all(color: AppColors.greyBorder),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 15,
-                  ),
-                  width: double.infinity,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 10,
-                    children: [
-                      const Icon(
-                        Icons.person_outline,
-                        color: AppColors.lightNavyText,
-                      ),
-                      Text(
-                        'Continue as guest',
-                        style: GoogleFonts.figtree(
-                          color: AppColors.darkNavyText,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              Obx(() {
+                final bool isLoading = controller.isLoading.value;
+                return GoogleSignInButton(
+                  onTap: controller.signInWithGoogle,
+                  isLoading: isLoading,
+                );
+              }),
+              const SizedBox(
+                height: 10,
               ),
+              Obx(() {
+                final bool isLoading = controller.isLoading.value;
+                return InkWell(
+                  onTap: isLoading ? null : controller.continueAsGuest,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: AppColors.whiteCards,
+                      border: BoxBorder.all(color: AppColors.greyBorder),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 15,
+                    ),
+                    width: double.infinity,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 10,
+                      children: [
+                        const Icon(
+                          Icons.person_outline,
+                          color: AppColors.lightNavyText,
+                        ),
+                        Text(
+                          'Continue as guest',
+                          style: GoogleFonts.figtree(
+                            color: AppColors.darkNavyText,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
               const SizedBox(
                 height: 20.51,
               ),
@@ -319,6 +356,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(
+                height: 26 + 20,
               ),
             ],
           ),

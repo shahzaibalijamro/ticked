@@ -5,6 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:ticked/constants/colors.dart';
 import 'package:ticked/constants/vectors.dart';
 import 'package:ticked/controllers/auth_controller.dart';
+import 'package:ticked/widgets/google_sign_in_button.dart';
 
 import 'package:ticked/widgets/text_field.dart';
 
@@ -17,11 +18,11 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final AuthController controller = Get.find<AuthController>();
-  final fullNameController = TextEditingController(text: "Shahzaib Ali");
-  final emailController = TextEditingController(text: "shahzaib@gmail.com");
+  final fullNameController = TextEditingController();
+  final emailController = TextEditingController();
   final emailFocusNode = FocusNode();
   final fullNameFocusNode = FocusNode();
-  final passwordController = TextEditingController(text: "12345");
+  final passwordController = TextEditingController();
   final passwordFocusNode = FocusNode();
 
   @override
@@ -41,6 +42,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
       resizeToAvoidBottomInset: false,
       backgroundColor: AppColors.backgroundColor,
       appBar: AppBar(
+        backgroundColor: AppColors.backgroundColor,
+        surfaceTintColor: AppColors.backgroundColor,
+
         leading: IconButton(
           onPressed: controller.goToLogin,
           icon: const Icon(
@@ -51,7 +55,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsetsGeometry.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,34 +220,89 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(
                 height: 17.01,
               ),
-              InkWell(
-                onTap: () => controller.signUp(
-                  email: emailController.text,
-                  password: passwordController.text,
-                  fullName: fullNameController.text,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: AppColors.primaryPurple,
+              Obx(() {
+                final bool isLoading = controller.isLoading.value;
+                return InkWell(
+                  onTap: isLoading
+                      ? null
+                      : () => controller.signUp(
+                          email: emailController.text,
+                          password: passwordController.text,
+                          fullName: fullNameController.text,
+                        ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: AppColors.primaryPurple,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    width: double.infinity,
+                    child: Center(
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.whiteCards,
+                              ),
+                            )
+                          : Text(
+                              'Create account',
+                              style: GoogleFonts.figtree(
+                                color: AppColors.whiteCards,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 18,
+                              ),
+                            ),
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
+                );
+              }),
+
+              const SizedBox(
+                height: 17.01,
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: AppColors.greyBorder,
+                    ),
                   ),
-                  width: double.infinity,
-                  child: Center(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
                     child: Text(
-                      'Create account',
+                      "or",
                       style: GoogleFonts.figtree(
-                        color: AppColors.whiteCards,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 18,
+                        color: AppColors.lightNavyText,
+                        fontWeight: FontWeight.w400,
+                        fontSize: 14,
                       ),
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: AppColors.greyBorder,
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(
+                height: 13.5,
+              ),
+              Obx(() {
+                final bool isLoading = controller.isLoading.value;
+                return GoogleSignInButton(
+                  onTap: controller.signInWithGoogle,
+                  isLoading: isLoading,
+                );
+              }),
 
               const SizedBox(
                 height: 20.51,
@@ -271,6 +331,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(
+                height: 26 + 20,
               ),
             ],
           ),

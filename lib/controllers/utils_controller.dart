@@ -1,7 +1,5 @@
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ticked/constants/pref_keys.dart';
-import 'package:ticked/models/user_model.dart';
 
 class AppUtils extends GetxController {
   SharedPreferences? prefs;
@@ -58,10 +56,8 @@ class AppUtils extends GetxController {
     return await prefs!.clear();
   }
 
-  List<User> getSavedUsersInMemory() {
-    final List<String> usersInMemory = getStringList(key: AppPrefKeys.users);
-    print(usersInMemory);
-    return usersInMemory.map((i) => User.fromJSON(i)).toList();
+  Set<String> getKeys() {
+    return prefs!.getKeys();
   }
 
   List<String> getStringList({required String key}) {

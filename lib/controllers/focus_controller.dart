@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ticked/constants/colors.dart';
 import 'package:ticked/controllers/task_controller.dart';
 import 'package:ticked/models/task_model.dart';
+import 'package:ticked/widgets/confirmation_dialog.dart';
 
 class FocusController extends GetxController {
   static const List<int> durationOptions = [15, 25, 45];
@@ -58,16 +59,20 @@ class FocusController extends GetxController {
   }
 
   void _syncSelectedTask() {
-    final List<Task> pending = incompleteTasks;
     final Task? current = selectedTask.value;
+    final Task? latest = current == null
+        ? null
+        : taskController.taskById(current.id);
 
-    if (current != null && pending.contains(current)) {
+    if (latest != null && !latest.isCompleted) {
+      selectedTask.value = latest;
       return;
     }
 
     if (!hasStarted.value) {
+      final List<Task> pending = incompleteTasks;
       selectedTask.value = pending.isNotEmpty ? pending.first : null;
-    } else if (!taskController.taskList.contains(current)) {
+    } else if (latest == null || latest.isCompleted) {
       selectedTask.value = null;
     }
   }
@@ -150,11 +155,10 @@ class FocusController extends GetxController {
   }
 
   void completeFocusedTask({required Task task}) {
-    final int index = taskController.taskList.indexOf(task);
-    if (index != -1 && !taskController.taskList[index].isCompleted) {
-      taskController.toggleTaskStatus(index);
+    final Task? latest = taskController.taskById(task.id);
+    if (latest != null && !latest.isCompleted) {
+      taskController.toggleTaskStatus(latest.id);
     }
-    Get.back();
     _syncSelectedTask();
     _showSnackbar(message: 'Task marked as completed!');
   }
@@ -164,113 +168,27 @@ class FocusController extends GetxController {
     taskController.openModalSheet();
   }
 
-  void _showCompletionDialog(Task task) {
-    Get.dialog(
-      Dialog(
-        backgroundColor: AppColors.whiteCards,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: const BoxDecoration(
-                  color: AppColors.paleLavender,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: AppColors.primaryPurple,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Focus session complete!',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkNavyText,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Would you like to mark "${task.name}" as completed?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.mutedText,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        Get.back();
-                        _syncSelectedTask();
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        decoration: BoxDecoration(
-                          color: AppColors.paleLavender,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Keep pending',
-                            style: GoogleFonts.figtree(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPurple,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => completeFocusedTask(task: task),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryPurple,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Complete',
-                            style: GoogleFonts.figtree(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.whiteCards,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+  void _showCompletionDialog(Task task) async {
+    final bool? shouldComplete = await Get.dialog<bool>(
+      ConfirmationDialog(
+        icon: Icons.check_rounded,
+        iconColor: AppColors.primaryPurple,
+        iconBackground: AppColors.paleLavender,
+        title: 'Focus session complete!',
+        message: 'Would you like to mark "${task.name}" as completed?',
+        cancelLabel: 'Keep pending',
+        confirmLabel: 'Complete',
+        confirmColor: AppColors.primaryPurple,
+        confirmTextColor: AppColors.whiteCards,
       ),
       barrierDismissible: true,
     );
+
+    if (shouldComplete == true) {
+      completeFocusedTask(task: task);
+    } else {
+      _syncSelectedTask();
+    }
   }
 
   void _showSnackbar({required String message}) {

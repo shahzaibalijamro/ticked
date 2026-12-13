@@ -1,11 +1,15 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
 import 'package:ticked/constants/pages.dart';
 import 'package:ticked/controllers/api_controller.dart';
 import 'package:ticked/controllers/auth_controller.dart';
 import 'package:ticked/controllers/utils_controller.dart';
 import 'package:ticked/firebase_options.dart';
+import 'package:ticked/services/user_repository.dart';
 import 'package:ticked/views/auth/splash_screen.dart';
 
 void main() async {
@@ -13,11 +17,18 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  debugPrint('Firebase initialized successfully!');
-  debugPrint('Project ID: ${Firebase.app().options.projectId}');
-  final utils = Get.put(AppUtils(), permanent: true);
+
+  if (defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS) {
+    try {
+      await GoogleSignIn.instance.initialize();
+    } catch (_) {}
+  }
+
+  final AppUtils utils = Get.put(AppUtils(), permanent: true);
   await utils.initPrefs();
   Get.put(ApiController(), permanent: true);
+  Get.put(UserRepository(), permanent: true);
   Get.put(AuthController(), permanent: true);
   runApp(const MyApp());
 }

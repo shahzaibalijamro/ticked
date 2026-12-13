@@ -12,7 +12,20 @@
           "package_name": "com.shahzaibalijamro.ticked"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "45232906797-bpi7ktugjqkfhal7dateta6a8mhbgh3v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.shahzaibalijamro.ticked",
+            "certificate_hash": "e2bb9019159079d011cd7027e58e257ef7cfb4b2"
+          }
+        },
+        {
+          "client_id": "45232906797-1ehbdvtf12fbdafbmi2smn0o2fq22c32.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCN0e-I8vhn5KXnktayDMPBvrQeKbwcNiM"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "45232906797-1ehbdvtf12fbdafbmi2smn0o2fq22c32.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

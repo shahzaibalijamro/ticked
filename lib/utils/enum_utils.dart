@@ -1,12 +1,15 @@
 import 'package:ticked/models/task_model.dart';
 
-Category getCategory({required String category}) {
-  switch (category) {
-    case "Category.work":
+Category categoryFromString(String? value) {
+  switch (value) {
+    case 'work':
+    case 'Category.work':
       return Category.work;
-    case "Category.health":
+    case 'health':
+    case 'Category.health':
       return Category.health;
-    case "Category.personal":
+    case 'personal':
+    case 'Category.personal':
       return Category.personal;
     default:
       return Category.learning;

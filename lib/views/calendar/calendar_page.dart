@@ -106,7 +106,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         )
                         .toList()
                   : [
-                      SizedBox(
+                      const SizedBox(
                         height: 5,
                         width: 5,
                       ),
@@ -244,13 +244,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         itemCount: tasks.length,
         itemBuilder: (context, index) {
           final Task task = tasks[index];
-          final int originalIndex = controller.taskController.taskList.indexOf(
-            task,
-          );
-          return TaskTile(
-            currentTask: task,
-            currentIndex: originalIndex,
-          );
+          return TaskTile(currentTask: task);
         },
       );
     });

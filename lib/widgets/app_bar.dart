@@ -33,7 +33,7 @@ class _MyAppBarState extends State<MyAppBar> {
                   children: [
                     Text(
                       currentScreen == 0
-                          ? "Good ${isMorningOrAfterNoon()}, ${authController.user.value?.name ?? ''}"
+                          ? "Good ${isMorningOrAfterNoon()}, ${authController.user.value?.name ?? 'Guest'}"
                           : currentScreen == 1
                           ? "Calendar"
                           : currentScreen == 2

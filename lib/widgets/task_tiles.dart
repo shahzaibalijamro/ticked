@@ -12,11 +12,9 @@ class TaskTile extends StatelessWidget {
   TaskTile({
     super.key,
     required this.currentTask,
-    required this.currentIndex,
   });
   final TaskController controller = Get.find<TaskController>();
   final Task currentTask;
-  final int currentIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +23,7 @@ class TaskTile extends StatelessWidget {
       highlightColor: Colors.transparent,
       splashColor: Colors.transparent,
       hoverColor: Colors.transparent,
-      onTap: () => controller.toggleTaskStatus(currentIndex),
+      onTap: () => controller.toggleTaskStatus(currentTask.id),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
@@ -118,7 +116,7 @@ class TaskTile extends StatelessWidget {
             InkWell(
               onTap: () => controller.openModalSheet(
                 forEdit: true,
-                index: currentIndex,
+                taskId: currentTask.id,
               ),
               child: const Icon(
                 Icons.more_vert,

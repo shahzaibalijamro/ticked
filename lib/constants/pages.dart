@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:ticked/bindings/main_binding.dart';
 import 'package:ticked/constants/routes.dart';
 import 'package:ticked/views/auth/forgot_password_page.dart';
 import 'package:ticked/views/auth/login_page.dart';
@@ -22,6 +23,7 @@ class AppPages {
     GetPage(
       name: AppRoutes.main,
       page: () => const MainScreen(),
+      binding: MainBinding(),
       transition: Transition.fade,
       transitionDuration: const Duration(milliseconds: 400),
     ),

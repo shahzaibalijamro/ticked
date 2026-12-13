@@ -93,10 +93,7 @@ class TasksSection extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 22),
               itemBuilder: (context, index) {
                 final Task currentTask = taskList[index];
-                return TaskTile(
-                  currentTask: currentTask,
-                  currentIndex: index,
-                );
+                return TaskTile(currentTask: currentTask);
               },
               itemCount: taskList.length,
             ),

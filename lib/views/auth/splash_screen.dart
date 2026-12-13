@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -22,7 +20,6 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
-  Timer? _navigationTimer;
 
   @override
   void initState() {
@@ -57,25 +54,20 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    // Navigate to LoginScreen after 2 seconds
-    _navigationTimer = Timer(const Duration(seconds: 5), () async {
-      controller.checkUser();
-      if (!mounted) return;
-      if (controller.user.value != null) {
-        Get.offAllNamed(
-          AppRoutes.main,
-        );
-      } else {
-        Get.offAllNamed(
-          AppRoutes.login,
-        );
-      }
-    });
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    final bool hasSession = await controller.restoreSession();
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) {
+      return;
+    }
+    Get.offAllNamed(hasSession ? AppRoutes.main : AppRoutes.login);
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
