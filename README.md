@@ -12,6 +12,7 @@
 </p>
 
 <p>
+  <a href="https://github.com/shahzaibalijamro/todo_mobile_app/releases/latest">Download APK</a> •
   <a href="#screenshots">Screenshots</a> •
   <a href="#key-features">Key Features</a> •
   <a href="#architecture--engineering-highlights">Architecture</a> •
@@ -84,7 +85,7 @@
 - **Task Dashboard & Daily Progress**
   - Time-of-day greeting, live daily progress summary bar, and empty-state Lottie animation.
   - Create and edit tasks via bottom sheets with title, optional notes, date/time pickers, reminder toggle, and color-coded categories (`Work`, `Personal`, `Health`, `Learning`).
-  - One-tap task completion toggling with instant reactive UI updates.
+  - One-tap task completion toggling, swipe-to-delete (`Dismissible`), and a tile `⋮` popup menu (`Edit` / `Delete`) with a 5-second **Undo** snackbar.
 - **Weekly Calendar Planner**
   - Interactive Monday–Sunday week strip with previous/next week navigation and dynamic month/year headers.
   - Displays up to three distinct color-coded category indicator dots beneath scheduled days and filters the task list for the selected date.
@@ -154,6 +155,10 @@ test/
 
 ## Getting Started
 
+### Download Android APK
+
+Want to try the app right away without building from source? Download the latest release APK from the [GitHub Releases](https://github.com/shahzaibalijamro/todo_mobile_app/releases/latest) page and install it on your Android device.
+
 ### Prerequisites
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) installed and on your `PATH` (Dart SDK `^3.13.4` compatible)
@@ -198,7 +203,7 @@ The repository already includes `lib/firebase_options.dart` (Android &amp; Web) 
 ## Roadmap
 
 - [ ] **Local Push Notifications**: Connect `flutter_local_notifications` (or FCM) to schedule OS-level reminders using the existing task `reminder` flag and user default reminder time preferences.
-- [ ] **Task Deletion & Filtering UI**: Expose swipe-to-delete / delete actions in the UI (backed by the existing `TaskRepository.deleteTask` method), plus category filters and the full-list "See all" view.
+- [ ] **Task Filtering &amp; Full List View**: Add category/status filters and wire up the full-list "See all" view.
 - [ ] **iOS Firebase Setup**: Add `GoogleService-Info.plist` and iOS target options in `firebase_options.dart`.
 - [ ] **Expanded Test Coverage**: Add controller and widget tests alongside the existing `Task` model unit tests.
 
