@@ -18,114 +18,171 @@ class TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      focusColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      splashColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      onTap: () => controller.toggleTaskStatus(currentTask.id),
-      child: Container(
+    return Dismissible(
+      onDismissed: (direction) {
+        controller.deleteTask(task: currentTask);
+        print(direction);
+      },
+
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.only(bottom: 8.5),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: AppColors.whiteCards,
+          color: Colors.red,
         ),
-        padding: const EdgeInsetsGeometry.all(15),
-        margin: const EdgeInsets.only(bottom: 8.5),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          spacing: 15,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: currentTask.isCompleted
-                    ? AppColors.primaryPurple
-                    : Colors.transparent,
-                border: BoxBorder.all(
-                  width: currentTask.isCompleted ? 0 : 1,
-                  color: AppColors.mutedText,
-                ),
-                borderRadius: BorderRadius.circular(50),
-              ),
-              child: Center(
-                child: Image.asset(
-                  AppVectors.tick,
+        // Background color when swiped
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: const Icon(
+          Icons.delete,
+          color: AppColors.whiteCards,
+          size: 25,
+          fontWeight: FontWeight(500),
+        ),
+      ),
+      key: ValueKey(currentTask.id),
+      child: InkWell(
+        focusColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        onTap: () => controller.toggleTaskStatus(currentTask.id),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: AppColors.whiteCards,
+          ),
+          padding: const EdgeInsetsGeometry.all(15),
+          margin: const EdgeInsets.only(bottom: 8.5),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            spacing: 15,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
                   color: currentTask.isCompleted
-                      ? AppColors.whiteCards
+                      ? AppColors.primaryPurple
                       : Colors.transparent,
-                  width: 19,
-                  height: 19,
+                  border: BoxBorder.all(
+                    width: currentTask.isCompleted ? 0 : 1,
+                    color: AppColors.mutedText,
+                  ),
+                  borderRadius: BorderRadius.circular(50),
+                ),
+                child: Center(
+                  child: Image.asset(
+                    AppVectors.tick,
+                    color: currentTask.isCompleted
+                        ? AppColors.whiteCards
+                        : Colors.transparent,
+                    width: 19,
+                    height: 19,
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Text(
-                    currentTask.name,
-                    style: GoogleFonts.figtree(
-                      fontSize: 16,
-                      fontWeight: const FontWeight(600),
-                      color: currentTask.isCompleted
-                          ? AppColors.mutedText
-                          : AppColors.darkNavyText,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      currentTask.name,
+                      style: GoogleFonts.figtree(
+                        fontSize: 16,
+                        fontWeight: const FontWeight(600),
+                        color: currentTask.isCompleted
+                            ? AppColors.mutedText
+                            : AppColors.darkNavyText,
 
-                      decoration: currentTask.isCompleted
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule,
-                        size: 16,
-                        color: AppColors.mutedText,
+                        decoration: currentTask.isCompleted
+                            ? TextDecoration.lineThrough
+                            : TextDecoration.none,
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        formatDateTimeIntoTime(currentTask.day),
-                        style: GoogleFonts.figtree(
+                    ),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule,
+                          size: 16,
                           color: AppColors.mutedText,
                         ),
-                      ),
-                      const SizedBox(width: 18),
-                      categoryPill(currentTask.category),
-                    ],
+                        const SizedBox(width: 5),
+                        Text(
+                          formatDateTimeIntoTime(currentTask.day),
+                          style: GoogleFonts.figtree(
+                            color: AppColors.mutedText,
+                          ),
+                        ),
+                        const SizedBox(width: 18),
+                        categoryPill(currentTask.category),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // TextButton(
+              //   onPressed: () {},
+              //   style: TextButton.styleFrom(
+              //     padding: EdgeInsets.symmetric(horizontal: 0),
+
+              //   ),
+              //   child: Icon(
+              //     Icons.more_vert,
+              //     color: AppColors.mutedText,
+              //     // size: 25,
+              //     fontWeight: FontWeight(500),
+              //   ),
+              // ),
+              PopupMenuButton<String>(
+                color: AppColors.whiteCards,
+                tooltip: 'Menu',
+                onSelected: (value) => value == 'edit'
+                    ? controller.openModalSheet(
+                        forEdit: true,
+                        taskId: currentTask.id,
+                      )
+                    : controller.deleteTask(task: currentTask),
+                child: const Icon(
+                  Icons.more_vert,
+                  color: AppColors.mutedText,
+                  size: 25,
+                  fontWeight: FontWeight(500),
+                ),
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    height: 20,
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined),
+                        SizedBox(width: 10),
+                        Text('Edit'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(
+                    color: AppColors.greyBorder,
+                  ),
+                  const PopupMenuItem(
+                    height: 20,
+
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline, color: Colors.red),
+                        SizedBox(width: 10),
+                        Text('Delete'),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            ),
-            // TextButton(
-            //   onPressed: () {},
-            //   style: TextButton.styleFrom(
-            //     padding: EdgeInsets.symmetric(horizontal: 0),
-
-            //   ),
-            //   child: Icon(
-            //     Icons.more_vert,
-            //     color: AppColors.mutedText,
-            //     // size: 25,
-            //     fontWeight: FontWeight(500),
-            //   ),
-            // ),
-            InkWell(
-              onTap: () => controller.openModalSheet(
-                forEdit: true,
-                taskId: currentTask.id,
-              ),
-              child: const Icon(
-                Icons.more_vert,
-                color: AppColors.mutedText,
-                size: 25,
-                fontWeight: FontWeight(500),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

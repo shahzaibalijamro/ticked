@@ -1,7 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart'
-    show EdgeInsets, FontWeight, Text, TimeOfDay;
+    show
+        Container,
+        EdgeInsets,
+        ElevatedButton,
+        FontWeight,
+        InkWell,
+        Text,
+        TimeOfDay;
+import 'package:flutter/src/widgets/basic.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -111,6 +119,85 @@ class TaskController extends GetxController {
     taskList.add(task);
     Get.back();
     await _repository?.upsertTask(task);
+  }
+
+  void deleteTask({
+    required Task task,
+  }) async {
+    final int taskIndex = taskList.indexOf(task);
+
+    if (taskIndex == -1) return;
+
+    final Duration undoDuration = const Duration(seconds: 5);
+
+    taskList.removeAt(taskIndex);
+
+    final Completer<bool> completer = Completer<bool>();
+
+    final Timer timer = Timer(
+      undoDuration,
+      () {
+        if (!completer.isCompleted) {
+          completer.complete(false);
+        }
+        print(completer.isCompleted);
+      },
+    );
+
+    Get.rawSnackbar(
+      snackPosition: SnackPosition.BOTTOM,
+      duration: undoDuration,
+      backgroundColor: AppColors.errorBg,
+      borderRadius: 12,
+      messageText: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Task Deleted!',
+            style: GoogleFonts.figtree(
+              color: AppColors.errorText,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          InkWell(
+            onTap: () {
+              if (!completer.isCompleted) {
+                timer.cancel();
+                completer.complete(true);
+                Get.closeCurrentSnackbar();
+              }
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 8, horizontal: 20),
+              decoration: BoxDecoration(
+                color: AppColors.errorText,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Undo?',
+                style: GoogleFonts.figtree(
+                  color: AppColors.whiteCards,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+
+      barBlur: 50,
+
+      margin: const EdgeInsets.all(12),
+    );
+    final shouldUndo = await completer.future;
+    if (shouldUndo) {
+      taskList.insert(taskIndex, task);
+      return;
+    }
+
+    await _repository?.deleteTask(task.id);
   }
 
   void editTask({

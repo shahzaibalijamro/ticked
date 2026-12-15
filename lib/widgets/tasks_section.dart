@@ -90,7 +90,7 @@ class TasksSection extends StatelessWidget {
             child: ListView.builder(
               shrinkWrap: true,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 22),
+              // padding: const EdgeInsets.only(bottom: 22),
               itemBuilder: (context, index) {
                 final Task currentTask = taskList[index];
                 return TaskTile(currentTask: currentTask);
